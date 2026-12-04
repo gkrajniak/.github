@@ -1,6 +1,12 @@
 name: PR Title
 on:
   workflow_call:
+    inputs:
+      scopes:
+        description: Space-separated scopes a title may use, for example "portal iam-ui deps". A title without scope is always allowed. Empty allows any scope.
+        type: string
+        required: false
+        default: ''
 
 permissions: {}
 
@@ -14,10 +20,23 @@ jobs:
       - name: Check Conventional Commits title
         env:
           TITLE: ${{ github.event.pull_request.title }}
+          SCOPES: ${{ inputs.scopes }}
         run: |
           set -euo pipefail
-          PATTERN='^(feat|fix|perf|docs|chore|ci|build|refactor|test|style|revert)(\([^()]+\))?!?: [^ ].*$'
+          PATTERN='^(feat|fix|perf|docs|chore|ci|build|refactor|test|style|revert)(\(([^()]+)\))?!?: [^ ].*$'
           if [[ ! "$TITLE" =~ $PATTERN ]]; then
             echo "::error::Pull request title '${TITLE}' does not follow Conventional Commits, for example 'feat: add search' or 'fix(table): keep filters'. Allowed types: feat, fix, perf, docs, chore, ci, build, refactor, test, style, revert."
             exit 1
           fi
+          SCOPE="${BASH_REMATCH[3]}"
+          read -ra ALLOWED -d '' <<< "$SCOPES" || true
+          if [[ -z "$SCOPE" || ${#ALLOWED[@]} -eq 0 ]]; then
+            exit 0
+          fi
+          for ALLOWED_SCOPE in "${ALLOWED[@]}"; do
+            if [[ "$SCOPE" == "$ALLOWED_SCOPE" ]]; then
+              exit 0
+            fi
+          done
+          echo "::error::Pull request title scope '${SCOPE}' is not allowed. Use one of: ${ALLOWED[*]}, or leave the scope out."
+          exit 1
