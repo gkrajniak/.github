@@ -13,6 +13,10 @@ inputs:
   commit:
     description: "Git commit SHA for provenance"
     required: true
+  ref:
+    description: "Git ref of the release (e.g., refs/tags/v1.2.3), recorded in the source in place of the commit. For a repository with SHA-256 commits, which OCM cannot record (it accepts only 40-character SHAs)."
+    required: false
+    default: ""
   componentName:
     description: "Full OCM component name (e.g., github.com/platform-mesh/images/my-component). Defaults to github.com/platform-mesh/images/<repoName>"
     required: false
@@ -97,7 +101,7 @@ runs:
                 type: git
                 version: "${APP_VERSION}"
                 access:
-                  commit: "${COMMIT}"
+                  ${SOURCE_PIN}: "${SOURCE_REVISION}"
                   repoUrl: "https://github.com/platform-mesh/${REPO_NAME}"
                   type: gitHub
             resources:
@@ -156,6 +160,8 @@ runs:
         COMPONENT_NAME: ${{ inputs.componentName || format('github.com/platform-mesh/images/{0}', inputs.repoName) }}
         REPO_NAME: ${{ inputs.repoName }}
         COMMIT: ${{ inputs.commit }}
+        SOURCE_PIN: ${{ inputs.ref != '' && 'ref' || 'commit' }}
+        SOURCE_REVISION: ${{ inputs.ref || inputs.commit }}
 
     - name: Sign OCM component
       shell: bash
