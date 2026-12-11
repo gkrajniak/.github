@@ -25,6 +25,9 @@ jobs:
 ```
 
 Replace the action ref, job dependencies and build outputs with your workflow's values.
+
+OCM records a source commit only as a 40-character SHA.
+A repository with SHA-256 commits passes `ref` too, the release tag as `refs/tags/<tag>`, and the source records that ref in place of the commit.
 The runner must be Linux, AMD64 or ARM64, with Bash and Python 3.
 
 The action downloads the `sbom` artifact from the current run.
